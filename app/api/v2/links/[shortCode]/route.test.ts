@@ -1,6 +1,8 @@
-import { expect, setSystemTime, test } from "bun:test";
+import { beforeEach, expect, setSystemTime, test } from "bun:test";
 import { NextRequest } from "next/server";
-import { setClerkUserId } from "@/src/testing/http";
+import { resetMemcached, setClerkUserId } from "@/src/testing/http";
+
+beforeEach(resetMemcached);
 
 const { PATCH: editLinkRoute, DELETE: deleteLinkRoute } = await import(
   "./route"

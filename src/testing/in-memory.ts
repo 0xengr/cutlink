@@ -7,7 +7,14 @@ import {
   type ReferrerCount,
 } from "../domain/analytics";
 import { DuplicateError } from "../domain/errors";
-import type { Cache, IdMaker, Link, LinkStore, NewLink } from "../domain/link";
+import type {
+  Cache,
+  CachedLink,
+  IdMaker,
+  Link,
+  LinkStore,
+  NewLink,
+} from "../domain/link";
 
 export class InMemoryIdMaker implements IdMaker {
   private next = 1;
@@ -84,7 +91,7 @@ export class InMemoryLinkStore implements LinkStore {
     link.clickCount++;
     this.clickEvents.push({
       id: this.clickEvents.length + 1,
-      linkId: click.linkId,
+      linkId: link.id,
       occurredAt: click.occurredAt,
       referrerHost: click.referrerHost,
     });
@@ -145,13 +152,17 @@ export class InMemoryLinkStore implements LinkStore {
 }
 
 export class InMemoryCache implements Cache {
-  private readonly entries = new Map<string, string>();
+  private readonly entries = new Map<string, CachedLink>();
 
   async get(shortCode: string) {
     return this.entries.get(shortCode) ?? null;
   }
 
-  async set(shortCode: string, longUrl: string) {
-    this.entries.set(shortCode, longUrl);
+  async set(shortCode: string, link: CachedLink) {
+    this.entries.set(shortCode, link);
+  }
+
+  async remove(shortCode: string) {
+    this.entries.delete(shortCode);
   }
 }

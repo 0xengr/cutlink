@@ -15,7 +15,6 @@ export type NewClickEvent = Omit<ClickEvent, "id">;
 /** The two writes a successful Click needs, kept together so they can be atomic. */
 export interface ClickRecord {
   shortCode: string;
-  linkId: number;
   occurredAt: Date;
   referrerHost: string | null;
 }

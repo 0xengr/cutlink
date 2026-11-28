@@ -1,4 +1,4 @@
-import { type Cache, isExpired, type LinkStore } from "../domain/link";
+import { type Cache, isUnavailable, type LinkStore } from "../domain/link";
 
 export interface ResolveLinkDeps {
   store: LinkStore;
@@ -16,16 +16,25 @@ export async function resolveLink(
   deps: ResolveLinkDeps,
   referrerHost: string | null = null,
 ): Promise<ResolvedLink | null> {
-  const link = await deps.store.findByShortCode(shortCode);
-  if (!link || link.deletedAt !== null || isExpired(link)) return null;
+  const cached = await deps.cache.get(shortCode);
+  let longUrl: string;
 
-  const cachedLongUrl = await deps.cache.get(shortCode);
-  if (cachedLongUrl === null) await deps.cache.set(shortCode, link.longUrl);
-  const longUrl = cachedLongUrl ?? link.longUrl;
+  if (cached) {
+    if (isUnavailable(cached)) return null;
+    longUrl = cached.longUrl;
+  } else {
+    const link = await deps.store.findByShortCode(shortCode);
+    if (!link || isUnavailable(link)) return null;
+    longUrl = link.longUrl;
+    await deps.cache.set(shortCode, {
+      longUrl: link.longUrl,
+      expiresAt: link.expiresAt,
+      deletedAt: link.deletedAt,
+    });
+  }
 
   const clickCount = await deps.store.recordClick({
     shortCode,
-    linkId: link.id,
     occurredAt: new Date(),
     referrerHost,
   });

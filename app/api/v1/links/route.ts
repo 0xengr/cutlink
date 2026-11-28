@@ -10,6 +10,8 @@ import { getOwnerId } from "@/src/auth";
 import { toLinkJson } from "@/src/domain/link-json";
 import { errorResponse } from "@/src/http-error-response";
 import { withRequestLogging } from "@/src/logging";
+import { createRateLimitKey } from "@/src/rate-limit-key";
+import { tooManyRequests } from "@/src/rate-limit-response";
 import { createLink } from "@/src/use-cases/create-link";
 
 export const POST = withRequestLogging(async (request: NextRequest) => {
@@ -22,6 +24,12 @@ export const POST = withRequestLogging(async (request: NextRequest) => {
 
   try {
     const ownerId = await getOwnerId();
+    const deps = getCreateLinkDeps();
+    const limit = await deps.rateLimiter.consume(
+      createRateLimitKey(request, ownerId),
+    );
+    if (!limit.allowed) return tooManyRequests(limit);
+
     const anonymousShortCode = ownerId
       ? null
       : await readAnonymousShortCode(request);
@@ -32,7 +40,7 @@ export const POST = withRequestLogging(async (request: NextRequest) => {
         ownerId,
         anonymousShortCode,
       },
-      getCreateLinkDeps(),
+      deps,
     );
 
     const response = NextResponse.json(toLinkJson(result.link), {

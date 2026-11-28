@@ -130,11 +130,14 @@ export class DrizzleLinkStore implements LinkStore {
         .update(schema.links)
         .set({ clickCount: sql`${schema.links.clickCount} + 1` })
         .where(eq(schema.links.shortCode, click.shortCode))
-        .returning({ clickCount: schema.links.clickCount });
+        .returning({
+          linkId: schema.links.id,
+          clickCount: schema.links.clickCount,
+        });
       if (!rows[0]) return null;
 
       await tx.insert(schema.clickEvents).values({
-        linkId: click.linkId,
+        linkId: rows[0].linkId,
         occurredAt: click.occurredAt,
         referrerHost: click.referrerHost,
       });

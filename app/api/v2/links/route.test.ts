@@ -1,6 +1,12 @@
-import { expect, test } from "bun:test";
+import { beforeEach, expect, test } from "bun:test";
 import { NextRequest } from "next/server";
-import { cookieHeaderFrom, setClerkUserId } from "@/src/testing/http";
+import {
+  cookieHeaderFrom,
+  resetMemcached,
+  setClerkUserId,
+} from "@/src/testing/http";
+
+beforeEach(resetMemcached);
 
 const { GET: listLinks } = await import("./route");
 const { GET: claimLink } = await import("../owner/claim/route");

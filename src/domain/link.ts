@@ -12,8 +12,19 @@ export interface Link {
 }
 
 /** A link stops working once its expiry has passed, even if it is cached. */
-export function isExpired(link: Link, now: Date = new Date()) {
+export function isExpired(
+  link: Pick<Link, "expiresAt">,
+  now: Date = new Date(),
+) {
   return link.expiresAt !== null && link.expiresAt.getTime() <= now.getTime();
+}
+
+/** Cached and stored link state must both pass this before a redirect. */
+export function isUnavailable(
+  link: Pick<Link, "expiresAt" | "deletedAt">,
+  now: Date = new Date(),
+) {
+  return link.deletedAt !== null || isExpired(link, now);
 }
 
 export interface NewLink {
@@ -62,7 +73,15 @@ export interface IdMaker {
   nextId(): Promise<number>;
 }
 
+/** The public state a redirect needs; the cache is never a source of truth. */
+export interface CachedLink {
+  longUrl: string;
+  expiresAt: Date | null;
+  deletedAt: Date | null;
+}
+
 export interface Cache {
-  get(shortCode: string): Promise<string | null>;
-  set(shortCode: string, longUrl: string): Promise<void>;
+  get(shortCode: string): Promise<CachedLink | null>;
+  set(shortCode: string, link: CachedLink): Promise<void>;
+  remove(shortCode: string): Promise<void>;
 }

@@ -1,4 +1,4 @@
-import type { LinkStore } from "../domain/link";
+import type { Cache, LinkStore } from "../domain/link";
 import { requireOwnedLink } from "./owned-link";
 
 export interface DeleteLinkInput {
@@ -8,6 +8,7 @@ export interface DeleteLinkInput {
 
 export interface DeleteLinkDeps {
   store: LinkStore;
+  cache: Cache;
 }
 
 /** Soft delete a link this Owner owns, keeping its record and clicks. */
@@ -17,4 +18,5 @@ export async function deleteLink(
 ): Promise<void> {
   await requireOwnedLink(input.shortCode, input.ownerId, deps.store);
   await deps.store.softDelete(input.shortCode);
+  await deps.cache.remove(input.shortCode);
 }

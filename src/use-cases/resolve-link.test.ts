@@ -50,7 +50,11 @@ describe("resolve link", () => {
 
   test("does not follow a short code that only exists in a stale cache", async () => {
     const { cache, deps } = setup();
-    await cache.set("stale", "https://example.com/a");
+    await cache.set("stale", {
+      longUrl: "https://example.com/a",
+      expiresAt: null,
+      deletedAt: null,
+    });
 
     expect(await resolveLink("stale", deps)).toBeNull();
   });

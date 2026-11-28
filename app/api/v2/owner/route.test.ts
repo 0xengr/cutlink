@@ -1,6 +1,8 @@
-import { expect, test } from "bun:test";
+import { beforeEach, expect, test } from "bun:test";
 import { NextRequest } from "next/server";
-import { setClerkUserId } from "@/src/testing/http";
+import { resetMemcached, setClerkUserId } from "@/src/testing/http";
+
+beforeEach(resetMemcached);
 
 const { GET } = await import("./route");
 const { POST } = await import("../../v1/links/route");
