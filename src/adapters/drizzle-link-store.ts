@@ -66,9 +66,11 @@ export class DrizzleLinkStore implements LinkStore {
   }
 
   async incrementClickCount(shortCode: string) {
-    await this.db
+    const rows = await this.db
       .update(schema.links)
       .set({ clickCount: sql`${schema.links.clickCount} + 1` })
-      .where(eq(schema.links.shortCode, shortCode));
+      .where(eq(schema.links.shortCode, shortCode))
+      .returning({ clickCount: schema.links.clickCount });
+    return rows[0]?.clickCount ?? null;
   }
 }
