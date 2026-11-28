@@ -8,12 +8,19 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-## Agent skills
+# Cutlink
 
-### Issue tracker
+Cutlink turns long web addresses into short ones and redirects visitors to the original address.
 
-Issues are tracked as local markdown files under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
+## Setup
 
-### Domain docs
+- Package manager: **bun@1.4.5** (`bun.lock`). Use `bun run <script>`; don't mix in npm/yarn/pnpm.
+- Commands: `bun run dev`, `bun run build`, `bun run lint` (Biome), `bun run format`. There is no `typecheck` script — use `bunx tsc --noEmit`.
 
-Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+## Instructions by topic
+
+- [Workflow & skill ownership](docs/agents/workflow.md)
+- [Git rules](docs/agents/git.md)
+- [Tooling details](docs/agents/tooling.md)
+- [Domain docs](docs/agents/domain.md)
+- [Issue tracker](docs/agents/issue-tracker.md)
