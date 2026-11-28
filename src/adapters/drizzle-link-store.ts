@@ -1,5 +1,5 @@
 import { LibsqlError } from "@libsql/client";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import * as schema from "../../db/schema";
 import { DuplicateError } from "../domain/errors";
@@ -16,6 +16,7 @@ function toLink(stored: typeof schema.links.$inferSelect): Link {
     createdAt: stored.createdAt,
     expiresAt: stored.expiresAt,
     deletedAt: stored.deletedAt,
+    ownerId: stored.ownerId,
   };
 }
 
@@ -48,6 +49,15 @@ export class DrizzleLinkStore implements LinkStore {
     return stored ? toLink(stored) : null;
   }
 
+  async findByOwnerId(ownerId: string) {
+    const stored = await this.db
+      .select()
+      .from(schema.links)
+      .where(eq(schema.links.ownerId, ownerId))
+      .orderBy(schema.links.id);
+    return stored.map(toLink);
+  }
+
   async insert(input: NewLink) {
     try {
       const [stored] = await this.db
@@ -56,6 +66,7 @@ export class DrizzleLinkStore implements LinkStore {
           id: input.id,
           shortCode: input.shortCode,
           longUrl: input.longUrl,
+          ownerId: input.ownerId,
         })
         .returning();
       return toLink(stored);
@@ -63,6 +74,20 @@ export class DrizzleLinkStore implements LinkStore {
       if (isUniqueViolation(error)) throw new DuplicateError();
       throw error;
     }
+  }
+
+  async claim(shortCode: string, ownerId: string) {
+    const claimed = await this.db
+      .update(schema.links)
+      .set({ ownerId })
+      .where(
+        and(
+          eq(schema.links.shortCode, shortCode),
+          isNull(schema.links.ownerId),
+        ),
+      )
+      .returning();
+    return claimed[0] ? toLink(claimed[0]) : null;
   }
 
   async incrementClickCount(shortCode: string) {

@@ -1,28 +1,8 @@
-import { expect, mock, test } from "bun:test";
-import { mkdtempSync } from "node:fs";
-import { join } from "node:path";
-import { drizzle } from "drizzle-orm/libsql";
-import { migrate } from "drizzle-orm/libsql/migrator";
+import { expect, test } from "bun:test";
 import { NextRequest } from "next/server";
-
-let clerkUserId: string | null = null;
-
-mock.module("@clerk/nextjs/server", () => ({
-  auth: async () => ({ userId: clerkUserId }),
-}));
+import { setClerkUserId } from "@/src/testing/http";
 
 const { GET } = await import("./route");
-
-// V1 routes still use the real store; give them an isolated database.
-const testDir = mkdtempSync(join("/tmp/opencode", "cutlink-anonymous-"));
-process.env.LIBSQL_URL = `file:${join(testDir, "test.db")}`;
-delete process.env.LIBSQL_AUTH_TOKEN;
-
-const { createLibsqlClient } = await import("@/db/client");
-const migrationClient = createLibsqlClient();
-await migrate(drizzle(migrationClient), { migrationsFolder: "./drizzle" });
-migrationClient.close();
-
 const { POST } = await import("../../v1/links/route");
 const { GET: getLink } = await import("../../v1/links/[shortCode]/route");
 const { GET: followLink } = await import("../../../[shortCode]/route");
@@ -32,7 +12,7 @@ function ownerRequest() {
 }
 
 test("GET /api/v2/owner returns 401 when the caller is signed out", async () => {
-  clerkUserId = null;
+  setClerkUserId(null);
 
   const response = await GET(ownerRequest(), undefined);
 
@@ -43,7 +23,7 @@ test("GET /api/v2/owner returns 401 when the caller is signed out", async () => 
 });
 
 test("GET /api/v2/owner returns the caller's Clerk user id when signed in", async () => {
-  clerkUserId = "user_2abc123";
+  setClerkUserId("user_2abc123");
 
   const response = await GET(ownerRequest(), undefined);
 
@@ -52,7 +32,7 @@ test("GET /api/v2/owner returns the caller's Clerk user id when signed in", asyn
 });
 
 test("a signed-out caller can still create, read and follow a V1 link", async () => {
-  clerkUserId = null;
+  setClerkUserId(null);
 
   const createResponse = await POST(
     new NextRequest("https://cutlink.test/api/v1/links", {

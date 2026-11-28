@@ -1,5 +1,9 @@
 import { encodeBase62 } from "../domain/base62";
-import { DuplicateError, ValidationError } from "../domain/errors";
+import {
+  DuplicateError,
+  QuotaExceededError,
+  ValidationError,
+} from "../domain/errors";
 import type { IdMaker, LinkStore, LinkWithShortUrl } from "../domain/link";
 import { withShortUrl } from "../domain/short-url";
 import { validateLongUrl } from "../domain/validate-long-url";
@@ -7,6 +11,9 @@ import { validateLongUrl } from "../domain/validate-long-url";
 export interface CreateLinkInput {
   body: unknown;
   shortUrlBase: string;
+  ownerId?: string | null;
+  /** The short code already stored in the caller's anonymous-link cookie. */
+  anonymousShortCode?: string | null;
 }
 
 export interface CreateLinkDeps {
@@ -43,6 +50,12 @@ export async function createLink(
     };
   }
 
+  if (!input.ownerId && input.anonymousShortCode) {
+    throw new QuotaExceededError(
+      "You have used your one free link. Sign up to create more.",
+    );
+  }
+
   const id = await deps.idMaker.nextId();
   const shortCode = encodeBase62(id);
 
@@ -51,6 +64,7 @@ export async function createLink(
       id,
       shortCode,
       longUrl: validation.longUrl,
+      ownerId: input.ownerId ?? null,
     });
     return { link: withShortUrl(link, input.shortUrlBase), created: true };
   } catch (error) {

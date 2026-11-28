@@ -20,6 +20,10 @@ export class InMemoryLinkStore implements LinkStore {
     return this.links.find((link) => link.longUrl === longUrl) ?? null;
   }
 
+  async findByOwnerId(ownerId: string) {
+    return this.links.filter((link) => link.ownerId === ownerId);
+  }
+
   async insert(input: NewLink) {
     await Promise.resolve();
 
@@ -38,8 +42,16 @@ export class InMemoryLinkStore implements LinkStore {
       createdAt: new Date(0),
       expiresAt: null,
       deletedAt: null,
+      ownerId: input.ownerId,
     };
     this.links.push(link);
+    return link;
+  }
+
+  async claim(shortCode: string, ownerId: string) {
+    const link = await this.findByShortCode(shortCode);
+    if (!link || link.ownerId !== null) return null;
+    link.ownerId = ownerId;
     return link;
   }
 
