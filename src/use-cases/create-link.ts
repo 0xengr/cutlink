@@ -1,11 +1,7 @@
 import { encodeBase62 } from "../domain/base62";
 import { DuplicateError, ValidationError } from "../domain/errors";
-import type {
-  IdMaker,
-  Link,
-  LinkStore,
-  LinkWithShortUrl,
-} from "../domain/link";
+import type { IdMaker, LinkStore, LinkWithShortUrl } from "../domain/link";
+import { withShortUrl } from "../domain/short-url";
 import { validateLongUrl } from "../domain/validate-long-url";
 
 export interface CreateLinkInput {
@@ -29,13 +25,6 @@ function ownOrigin(shortUrlBase: string) {
   } catch {
     return shortUrlBase;
   }
-}
-
-function withShortUrl(link: Link, base: string): LinkWithShortUrl {
-  return {
-    ...link,
-    shortUrl: `${base.replace(/\/+$/, "")}/${link.shortCode}`,
-  };
 }
 
 /** Create a link for a long URL, reusing an existing one when present. */

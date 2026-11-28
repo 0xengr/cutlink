@@ -13,3 +13,8 @@ export function getCreateLinkDeps() {
 export function getResolveLinkDeps() {
   return { store: new DrizzleLinkStore(getDatabase()), cache: new NoOpCache() };
 }
+
+/** Build the read flow's ports for a request. */
+export function getReadLinkDeps() {
+  return { store: new DrizzleLinkStore(getDatabase()) };
+}
