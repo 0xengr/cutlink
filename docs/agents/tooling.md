@@ -6,14 +6,18 @@ bun@1.4.5, pinned in `package.json` and locked in `bun.lock`. Run scripts with `
 
 ## Scripts
 
-| Command             | What it runs                                  |
-| ------------------- | --------------------------------------------- |
-| `bun run dev`       | `next dev` — development server               |
-| `bun run build`     | `next build` — production build               |
-| `bun run lint`      | `biome check` — lint and format check         |
-| `bun run format`    | `biome format --write` — rewrite formatting   |
+| Command               | What it runs                                  |
+| --------------------- | --------------------------------------------- |
+| `bun run dev`         | `next dev` — development server               |
+| `bun run build`       | `next build` — production build               |
+| `bun run lint`        | `biome check` — lint and format check         |
+| `bun run format`      | `biome format --write` — rewrite formatting   |
+| `bun run test`        | `bun test --pass-with-no-tests` — test runner |
+| `bun run typecheck`   | `tsc --noEmit` — type checking                |
+| `bun run db:generate` | `drizzle-kit generate` — create a migration   |
+| `bun run db:migrate`  | apply migrations to the configured database   |
 
-There is no `typecheck` script. Run `bunx tsc --noEmit`.
+The test runner passes with no tests found; the agreed test seams belong to later tickets.
 
 ## TypeScript
 
