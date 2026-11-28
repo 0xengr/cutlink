@@ -1,5 +1,7 @@
 import type { NextRequest } from "next/server";
 import {
+  ForbiddenError,
+  NotFoundError,
   QuotaExceededError,
   UnauthorizedError,
   ValidationError,
@@ -19,6 +21,12 @@ export function errorResponse(request: NextRequest, error: unknown) {
     message = error.message;
   } else if (error instanceof UnauthorizedError) {
     status = 401;
+    message = error.message;
+  } else if (error instanceof ForbiddenError) {
+    status = 403;
+    message = error.message;
+  } else if (error instanceof NotFoundError) {
+    status = 404;
     message = error.message;
   } else {
     return null;

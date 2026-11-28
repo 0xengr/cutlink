@@ -67,6 +67,7 @@ export class DrizzleLinkStore implements LinkStore {
           shortCode: input.shortCode,
           longUrl: input.longUrl,
           ownerId: input.ownerId,
+          expiresAt: input.expiresAt,
         })
         .returning();
       return toLink(stored);
@@ -88,6 +89,24 @@ export class DrizzleLinkStore implements LinkStore {
       )
       .returning();
     return claimed[0] ? toLink(claimed[0]) : null;
+  }
+
+  async updateLongUrl(shortCode: string, longUrl: string) {
+    const updated = await this.db
+      .update(schema.links)
+      .set({ longUrl })
+      .where(eq(schema.links.shortCode, shortCode))
+      .returning();
+    return updated[0] ? toLink(updated[0]) : null;
+  }
+
+  async softDelete(shortCode: string) {
+    const deleted = await this.db
+      .update(schema.links)
+      .set({ deletedAt: sql`(unixepoch())` })
+      .where(eq(schema.links.shortCode, shortCode))
+      .returning();
+    return deleted[0] ? toLink(deleted[0]) : null;
   }
 
   async incrementClickCount(shortCode: string) {

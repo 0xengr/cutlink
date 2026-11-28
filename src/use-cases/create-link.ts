@@ -6,7 +6,8 @@ import {
 } from "../domain/errors";
 import type { IdMaker, LinkStore, LinkWithShortUrl } from "../domain/link";
 import { withShortUrl } from "../domain/short-url";
-import { validateLongUrl } from "../domain/validate-long-url";
+import { validateExpiresAt } from "../domain/validate-expires-at";
+import { ownOrigin, validateLongUrl } from "../domain/validate-long-url";
 
 export interface CreateLinkInput {
   body: unknown;
@@ -26,14 +27,6 @@ export interface CreateLinkResult {
   created: boolean;
 }
 
-function ownOrigin(shortUrlBase: string) {
-  try {
-    return new URL(shortUrlBase).origin;
-  } catch {
-    return shortUrlBase;
-  }
-}
-
 /** Create a link for a long URL, reusing an existing one when present. */
 export async function createLink(
   input: CreateLinkInput,
@@ -41,6 +34,9 @@ export async function createLink(
 ): Promise<CreateLinkResult> {
   const validation = validateLongUrl(input.body, ownOrigin(input.shortUrlBase));
   if (!validation.ok) throw new ValidationError(validation.error);
+
+  const expiry = validateExpiresAt(input.body);
+  if (!expiry.ok) throw new ValidationError(expiry.error);
 
   const existing = await deps.store.findByLongUrl(validation.longUrl);
   if (existing) {
@@ -65,6 +61,7 @@ export async function createLink(
       shortCode,
       longUrl: validation.longUrl,
       ownerId: input.ownerId ?? null,
+      expiresAt: expiry.expiresAt,
     });
     return { link: withShortUrl(link, input.shortUrlBase), created: true };
   } catch (error) {

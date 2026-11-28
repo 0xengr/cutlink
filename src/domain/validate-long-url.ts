@@ -8,6 +8,15 @@ export type ValidationResult =
 const bodySchema = z.object({ longUrl: z.string() });
 const MAX_LONG_URL_LENGTH = 2048;
 
+/** Reduce a short URL base to its origin, falling back to the raw value. */
+export function ownOrigin(shortUrlBase: string) {
+  try {
+    return new URL(shortUrlBase).origin;
+  } catch {
+    return shortUrlBase;
+  }
+}
+
 function isOwnShortUrl(url: URL, ownOrigin: string) {
   let ownUrl: URL;
 

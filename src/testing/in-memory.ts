@@ -40,7 +40,7 @@ export class InMemoryLinkStore implements LinkStore {
       ...input,
       clickCount: 0,
       createdAt: new Date(0),
-      expiresAt: null,
+      expiresAt: input.expiresAt,
       deletedAt: null,
       ownerId: input.ownerId,
     };
@@ -52,6 +52,20 @@ export class InMemoryLinkStore implements LinkStore {
     const link = await this.findByShortCode(shortCode);
     if (!link || link.ownerId !== null) return null;
     link.ownerId = ownerId;
+    return link;
+  }
+
+  async updateLongUrl(shortCode: string, longUrl: string) {
+    const link = await this.findByShortCode(shortCode);
+    if (!link) return null;
+    link.longUrl = longUrl;
+    return link;
+  }
+
+  async softDelete(shortCode: string) {
+    const link = await this.findByShortCode(shortCode);
+    if (!link) return null;
+    link.deletedAt = new Date();
     return link;
   }
 

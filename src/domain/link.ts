@@ -9,11 +9,17 @@ export interface Link {
   ownerId: string | null;
 }
 
+/** A link stops working once its expiry has passed, even if it is cached. */
+export function isExpired(link: Link, now: Date = new Date()) {
+  return link.expiresAt !== null && link.expiresAt.getTime() <= now.getTime();
+}
+
 export interface NewLink {
   id: number;
   shortCode: string;
   longUrl: string;
   ownerId: string | null;
+  expiresAt: Date | null;
 }
 
 export type LinkWithShortUrl = Link & { shortUrl: string };
@@ -25,6 +31,10 @@ export interface LinkStore {
   insert(link: NewLink): Promise<Link>;
   /** Attach an anonymous link to an Owner, unless another Owner got there first. */
   claim(shortCode: string, ownerId: string): Promise<Link | null>;
+  /** Change only the long URL; the short code stays put. */
+  updateLongUrl(shortCode: string, longUrl: string): Promise<Link | null>;
+  /** Soft delete: keep the record and its clicks, but stop it redirecting. */
+  softDelete(shortCode: string): Promise<Link | null>;
   /** Count a click and return the new count, or null if the link is gone. */
   incrementClickCount(shortCode: string): Promise<number | null>;
 }

@@ -1,4 +1,4 @@
-import type { Cache, LinkStore } from "../domain/link";
+import { type Cache, isExpired, type LinkStore } from "../domain/link";
 
 export interface ResolveLinkDeps {
   store: LinkStore;
@@ -10,20 +10,17 @@ export interface ResolvedLink {
   clickCount: number;
 }
 
-/** Follow a short code to its long URL, warming the cache and counting a click. */
+/** Follow a short code to its long URL, counting a click when it still works. */
 export async function resolveLink(
   shortCode: string,
   deps: ResolveLinkDeps,
 ): Promise<ResolvedLink | null> {
-  const cachedLongUrl = await deps.cache.get(shortCode);
-  let longUrl = cachedLongUrl;
+  const link = await deps.store.findByShortCode(shortCode);
+  if (!link || link.deletedAt !== null || isExpired(link)) return null;
 
-  if (longUrl === null) {
-    const link = await deps.store.findByShortCode(shortCode);
-    if (!link) return null;
-    longUrl = link.longUrl;
-    await deps.cache.set(shortCode, longUrl);
-  }
+  const cachedLongUrl = await deps.cache.get(shortCode);
+  if (cachedLongUrl === null) await deps.cache.set(shortCode, link.longUrl);
+  const longUrl = cachedLongUrl ?? link.longUrl;
 
   const clickCount = await deps.store.incrementClickCount(shortCode);
   if (clickCount === null) return null;
