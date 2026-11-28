@@ -20,7 +20,8 @@ export interface LinkStore {
   findByShortCode(shortCode: string): Promise<Link | null>;
   findByLongUrl(longUrl: string): Promise<Link | null>;
   insert(link: NewLink): Promise<Link>;
-  incrementClickCount(shortCode: string): Promise<void>;
+  /** Count a click and return the new count, or null if the link is gone. */
+  incrementClickCount(shortCode: string): Promise<number | null>;
 }
 
 export interface IdMaker {

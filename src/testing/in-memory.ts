@@ -1,5 +1,5 @@
 import { DuplicateError } from "../domain/errors";
-import type { IdMaker, Link, LinkStore, NewLink } from "../domain/link";
+import type { Cache, IdMaker, Link, LinkStore, NewLink } from "../domain/link";
 
 export class InMemoryIdMaker implements IdMaker {
   private next = 1;
@@ -45,6 +45,20 @@ export class InMemoryLinkStore implements LinkStore {
 
   async incrementClickCount(shortCode: string) {
     const link = await this.findByShortCode(shortCode);
-    if (link) link.clickCount++;
+    if (!link) return null;
+    link.clickCount++;
+    return link.clickCount;
+  }
+}
+
+export class InMemoryCache implements Cache {
+  private readonly entries = new Map<string, string>();
+
+  async get(shortCode: string) {
+    return this.entries.get(shortCode) ?? null;
+  }
+
+  async set(shortCode: string, longUrl: string) {
+    this.entries.set(shortCode, longUrl);
   }
 }
