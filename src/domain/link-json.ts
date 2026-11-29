@@ -9,3 +9,6 @@ export function toLinkJson(link: LinkWithShortUrl) {
     clickCount: link.clickCount,
   };
 }
+
+/** The four fields the API returns for a Link, shared with the frontend. */
+export type LinkJson = ReturnType<typeof toLinkJson>;
