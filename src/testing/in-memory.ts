@@ -71,6 +71,12 @@ export class InMemoryLinkStore implements LinkStore {
     return link;
   }
 
+  async clearOwner(ownerId: string) {
+    for (const link of this.links) {
+      if (link.ownerId === ownerId) link.ownerId = null;
+    }
+  }
+
   async updateLongUrl(shortCode: string, longUrl: string) {
     const link = await this.findByShortCode(shortCode);
     if (!link) return null;

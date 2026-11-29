@@ -44,6 +44,11 @@ export interface LinkStore {
   insert(link: NewLink): Promise<Link>;
   /** Attach an anonymous link to an Owner, unless another Owner got there first. */
   claim(shortCode: string, ownerId: string): Promise<Link | null>;
+  /**
+   * Clear the Owner on every link held by this id, leaving links and clicks
+   * intact. Idempotent: a repeated deletion has nothing left to clear.
+   */
+  clearOwner(ownerId: string): Promise<void>;
   /** Change only the long URL; the short code stays put. */
   updateLongUrl(shortCode: string, longUrl: string): Promise<Link | null>;
   /** Soft delete: keep the record and its clicks, but stop it redirecting. */

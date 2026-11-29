@@ -106,6 +106,13 @@ export class DrizzleLinkStore implements LinkStore {
     return claimed[0] ? toLink(claimed[0]) : null;
   }
 
+  async clearOwner(ownerId: string) {
+    await this.db
+      .update(schema.links)
+      .set({ ownerId: null })
+      .where(eq(schema.links.ownerId, ownerId));
+  }
+
   async updateLongUrl(shortCode: string, longUrl: string) {
     const updated = await this.db
       .update(schema.links)

@@ -30,6 +30,26 @@ export function setClerkUserId(userId: string | null) {
   clerkUserId = userId;
 }
 
+// Webhook deliveries carry no user session, so Clerk's signature check is the
+// only gate. Fake it at the HTTP boundary; tests control the event and failures.
+let clerkWebhookEvent: unknown = null;
+let clerkWebhookFailing = false;
+
+mock.module("@clerk/nextjs/webhooks", () => ({
+  verifyWebhook: async () => {
+    if (clerkWebhookFailing) throw new Error("Invalid Clerk signature");
+    return clerkWebhookEvent;
+  },
+}));
+
+export function setClerkWebhookEvent(event: unknown) {
+  clerkWebhookEvent = event;
+}
+
+export function failClerkWebhookVerification(failing: boolean) {
+  clerkWebhookFailing = failing;
+}
+
 // One Memcached fake for every HTTP-seam test file: Bun shares module state
 // between files. Tests reset it to isolate counters and cache entries.
 interface FakeEntry {
