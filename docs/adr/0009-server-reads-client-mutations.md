@@ -1,0 +1,3 @@
+# Server reads and client mutations against the existing API
+
+Server Components fetch the GET endpoints for **Link** lists, detail and **Analytics Views**, while client components send create, edit and delete through a small shared helper that calls the same same-origin API. We rejected Server Actions that call the use cases directly because that couples the UI to backend internals, and we rejected fetching everything in the browser because it gives up server rendering for reads. Consequence: mutation status codes (400, 401, 403, 404, 409 and 429) are interpreted in client code, and server-side reads build absolute URLs from the incoming request origin.

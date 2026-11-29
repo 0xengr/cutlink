@@ -1,0 +1,3 @@
+# Marketing landing page at the root
+
+The frontend spec originally excluded a marketing landing page, but the home page was judged too plain once the product was built. We now keep `/` as a marketing page with an oversized headline and a before/after demonstration, and move the working create form to `/create`. Exaggerated Minimalism extends the accepted Swiss/minimal tokens rather than replacing them, so the rest of the app keeps its visual identity; the cost is one extra route and a nav change. The signup claim redirect still lands on `/`, where the one-time notice appears with a direct link to the dashboard, so no backend change was needed.
