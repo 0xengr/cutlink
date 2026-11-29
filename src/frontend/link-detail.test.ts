@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { LinkJson } from "@/src/domain/link-json";
 import type { ApiResult } from "./api";
-import { editFailure, linkDetailOutcome } from "./link-detail";
+import { deleteFailure, editFailure, linkDetailOutcome } from "./link-detail";
 import type { OwnerLinksPayload } from "./owner-links";
 
 const link: LinkJson = {
@@ -58,6 +58,37 @@ describe("edit failure feedback", () => {
       message: "Service unavailable",
     });
     expect(editFailure(failure(500, ""))).toEqual({
+      kind: "generic",
+      message: "Something went wrong. Please try again.",
+    });
+  });
+});
+
+describe("delete failure feedback", () => {
+  test("a 403 says the Link is not the Owner's to delete", () => {
+    expect(deleteFailure(failure(403, "This link is not yours"))).toEqual({
+      kind: "forbidden",
+      message: "This Link is not yours to delete.",
+    });
+  });
+
+  test("a 404 says the Link is already gone or never existed", () => {
+    expect(deleteFailure(failure(404, "Short code not found"))).toEqual({
+      kind: "not-found",
+      message: "This Link was already deleted or does not exist.",
+    });
+  });
+
+  test("a 401 sends the visitor to sign in", () => {
+    expect(deleteFailure(failure(401, "Sign in"))).toEqual({ kind: "sign-in" });
+  });
+
+  test("other failures keep the server message or a safe fallback", () => {
+    expect(deleteFailure(failure(500, "Service unavailable"))).toEqual({
+      kind: "generic",
+      message: "Service unavailable",
+    });
+    expect(deleteFailure(failure(500, ""))).toEqual({
       kind: "generic",
       message: "Something went wrong. Please try again.",
     });

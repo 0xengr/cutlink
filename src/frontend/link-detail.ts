@@ -72,3 +72,27 @@ export function editFailure({ status, error }: FailedResult): EditFailure {
     message: error || "Something went wrong. Please try again.",
   };
 }
+
+export type DeleteFailure =
+  | { kind: "forbidden"; message: string }
+  | { kind: "not-found"; message: string }
+  | { kind: "sign-in" }
+  | { kind: "generic"; message: string };
+
+/** Turn a failed delete response into guidance a visitor can act on. */
+export function deleteFailure({ status, error }: FailedResult): DeleteFailure {
+  if (status === 401) return { kind: "sign-in" };
+  if (status === 403) {
+    return { kind: "forbidden", message: "This Link is not yours to delete." };
+  }
+  if (status === 404) {
+    return {
+      kind: "not-found",
+      message: "This Link was already deleted or does not exist.",
+    };
+  }
+  return {
+    kind: "generic",
+    message: error || "Something went wrong. Please try again.",
+  };
+}

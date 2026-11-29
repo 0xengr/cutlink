@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertDialog } from "@base-ui/react/alert-dialog";
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -8,10 +9,18 @@ import { Button } from "@/components/ui/button";
 import type { LinkJson } from "@/src/domain/link-json";
 import { validateLongUrl } from "@/src/domain/validate-long-url";
 import { apiFetch } from "@/src/frontend/api";
-import { type EditFailure, editFailure } from "@/src/frontend/link-detail";
+import {
+  type DeleteFailure,
+  deleteFailure,
+  type EditFailure,
+  editFailure,
+} from "@/src/frontend/link-detail";
 
 /** An edit failure that can be shown inline; sign-in failures navigate away. */
 type InlineEditFailure = Exclude<EditFailure, { kind: "sign-in" }>;
+
+/** A delete failure that can be shown in the dialog; sign-in navigates away. */
+type InlineDeleteFailure = Exclude<DeleteFailure, { kind: "sign-in" }>;
 
 function Field({
   label,
@@ -41,6 +50,7 @@ export function LinkDetailView({ link }: { link: LinkJson }) {
   const headingId = `${inputId}-heading`;
   const errorId = `${inputId}-error`;
   const summaryHeadingId = `${inputId}-summary-heading`;
+  const deleteHeadingId = `${inputId}-delete-heading`;
   const summaryRef = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState(link);
   const [editing, setEditing] = useState(false);
@@ -52,6 +62,10 @@ export function LinkDetailView({ link }: { link: LinkJson }) {
   const [focusSummary, setFocusSummary] = useState(false);
   const [saving, setSaving] = useState(false);
   const [announcement, setAnnouncement] = useState("");
+  const [deleteIssue, setDeleteIssue] = useState<InlineDeleteFailure | null>(
+    null,
+  );
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (!focusSummary || !fieldError) return;
@@ -130,6 +144,36 @@ export function LinkDetailView({ link }: { link: LinkJson }) {
       });
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleDelete() {
+    setDeleting(true);
+    setDeleteIssue(null);
+    try {
+      const response = await apiFetch<null>(
+        `/api/v2/links/${encodeURIComponent(current.shortCode)}`,
+        { method: "DELETE" },
+      );
+      if (!response.ok) {
+        const failure = deleteFailure(response);
+        if (failure.kind === "sign-in") {
+          window.location.assign("/sign-in");
+          return;
+        }
+        setDeleteIssue(failure);
+        return;
+      }
+      // A full navigation re-reads the list with no client cache, so a deleted
+      // Link can never reappear in the dashboard.
+      window.location.assign("/dashboard");
+    } catch {
+      setDeleteIssue({
+        kind: "generic",
+        message: "Could not reach the server. Please try again.",
+      });
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -267,6 +311,85 @@ export function LinkDetailView({ link }: { link: LinkJson }) {
             </Button>
           </div>
         )}
+      </section>
+
+      <section
+        aria-labelledby={deleteHeadingId}
+        className="mt-10 border border-destructive/30 bg-card p-6"
+      >
+        <h2
+          id={deleteHeadingId}
+          className="text-lg font-semibold tracking-tight"
+        >
+          Delete Link
+        </h2>
+        <p className="mt-3 max-w-xl text-sm text-muted-foreground">
+          Removing this Link stops its Short URL from working. Its Clicks are
+          kept.
+        </p>
+
+        <AlertDialog.Root
+          onOpenChange={(open) => {
+            if (open) setDeleteIssue(null);
+          }}
+        >
+          <AlertDialog.Trigger className="mt-5 inline-flex min-h-11 items-center rounded-none border border-destructive/40 bg-card px-6 text-sm font-semibold uppercase tracking-wide text-destructive outline-none hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-ring/50">
+            Delete Link
+          </AlertDialog.Trigger>
+          <AlertDialog.Portal>
+            <AlertDialog.Backdrop className="fixed inset-0 z-40 bg-black/50" />
+            <AlertDialog.Popup className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 border border-border bg-card p-6 outline-none">
+              <AlertDialog.Title className="text-lg font-semibold tracking-tight">
+                Delete this Link?
+              </AlertDialog.Title>
+              <AlertDialog.Description className="mt-3 text-sm leading-6 text-muted-foreground">
+                The Short URL{" "}
+                <span className="break-all font-mono text-foreground">
+                  {current.shortUrl}
+                </span>{" "}
+                will stop working. Its Clicks are kept. This cannot be undone.
+              </AlertDialog.Description>
+              <p aria-live="polite" className="sr-only">
+                {deleting ? "Deleting this Link…" : ""}
+              </p>
+              {deleteIssue ? (
+                <p
+                  role="alert"
+                  className="mt-4 border-l-2 border-destructive bg-destructive/5 p-3 text-sm text-destructive"
+                >
+                  {deleteIssue.message}
+                </p>
+              ) : null}
+              <div className="mt-6 flex flex-wrap gap-3">
+                <AlertDialog.Close
+                  disabled={deleting}
+                  className="inline-flex min-h-11 items-center rounded-none border border-border bg-background px-6 text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50"
+                >
+                  Cancel
+                </AlertDialog.Close>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  onClick={handleDelete}
+                  disabled={deleting}
+                  className="min-h-11 rounded-none px-6 font-semibold uppercase tracking-wide"
+                >
+                  {deleting ? (
+                    <>
+                      <Loader2
+                        className="animate-spin motion-reduce:animate-none"
+                        aria-hidden="true"
+                      />
+                      Deleting
+                    </>
+                  ) : (
+                    "Delete Link"
+                  )}
+                </Button>
+              </div>
+            </AlertDialog.Popup>
+          </AlertDialog.Portal>
+        </AlertDialog.Root>
       </section>
     </div>
   );
