@@ -52,6 +52,7 @@ export function LinkDetailView({ link }: { link: LinkJson }) {
   const summaryHeadingId = `${inputId}-summary-heading`;
   const deleteHeadingId = `${inputId}-delete-heading`;
   const summaryRef = useRef<HTMLDivElement>(null);
+  const submitFailureRef = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState(link);
   const [editing, setEditing] = useState(false);
   const [longUrl, setLongUrl] = useState(link.longUrl);
@@ -72,6 +73,10 @@ export function LinkDetailView({ link }: { link: LinkJson }) {
     summaryRef.current?.focus();
     setFocusSummary(false);
   }, [focusSummary, fieldError]);
+
+  useEffect(() => {
+    if (submitFailure) submitFailureRef.current?.focus();
+  }, [submitFailure]);
 
   function startEditing() {
     setLongUrl(current.longUrl);
@@ -181,7 +186,7 @@ export function LinkDetailView({ link }: { link: LinkJson }) {
     <div>
       <Link
         href="/dashboard"
-        className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+        className="inline-flex min-h-11 items-center text-sm underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
       >
         Back to dashboard
       </Link>
@@ -279,7 +284,7 @@ export function LinkDetailView({ link }: { link: LinkJson }) {
                   <li>
                     <a
                       href={`#${inputId}`}
-                      className="inline-flex min-h-11 items-center underline underline-offset-4"
+                      className="inline-flex min-h-11 items-center underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                     >
                       {fieldError}
                     </a>
@@ -290,8 +295,10 @@ export function LinkDetailView({ link }: { link: LinkJson }) {
 
             {submitFailure ? (
               <div
+                ref={submitFailureRef}
+                tabIndex={-1}
                 role="alert"
-                className="mt-4 border-l-2 border-destructive bg-destructive/5 p-4 text-sm text-destructive"
+                className="mt-4 border-l-2 border-destructive bg-destructive/5 p-4 text-sm text-destructive focus:ring-2 focus:ring-ring/60"
               >
                 {submitFailure.message}
               </div>

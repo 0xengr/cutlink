@@ -21,6 +21,7 @@ export function CreateLinkForm() {
   const errorId = `${inputId}-error`;
   const summaryHeadingId = `${inputId}-summary-heading`;
   const summaryRef = useRef<HTMLDivElement>(null);
+  const submitFailureRef = useRef<HTMLDivElement>(null);
   const [longUrl, setLongUrl] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [submitFailure, setSubmitFailure] = useState<CreateFailure | null>(
@@ -36,6 +37,10 @@ export function CreateLinkForm() {
     summaryRef.current?.focus();
     setFocusSummary(false);
   }, [focusSummary, fieldError]);
+
+  useEffect(() => {
+    if (submitFailure) submitFailureRef.current?.focus();
+  }, [submitFailure]);
 
   function checkLongUrl(value: string, focusOnError: boolean) {
     const validation = validateLongUrl(
@@ -114,7 +119,10 @@ export function CreateLinkForm() {
           >
             {saving ? (
               <>
-                <Loader2 className="animate-spin" aria-hidden="true" />
+                <Loader2
+                  className="animate-spin motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
                 Saving
               </>
             ) : (
@@ -161,7 +169,7 @@ export function CreateLinkForm() {
               <li>
                 <a
                   href={`#${inputId}`}
-                  className="inline-flex min-h-11 items-center underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                 >
                   {fieldError}
                 </a>
@@ -172,8 +180,10 @@ export function CreateLinkForm() {
 
         {submitFailure ? (
           <div
+            ref={submitFailureRef}
+            tabIndex={-1}
             role={submitFailure.kind === "generic" ? "alert" : "status"}
-            className={`mt-4 border-l-2 p-4 text-sm ${
+            className={`mt-4 border-l-2 p-4 text-sm focus:ring-2 focus:ring-ring/60 ${
               submitFailure.kind === "generic"
                 ? "border-destructive bg-destructive/5 text-destructive"
                 : "border-primary bg-primary/5"
@@ -183,7 +193,7 @@ export function CreateLinkForm() {
             {submitFailure.kind === "quota" ? (
               <Link
                 href="/sign-up"
-                className="mt-2 inline-flex min-h-11 items-center font-medium underline underline-offset-4"
+                className="mt-2 inline-flex min-h-11 items-center font-medium underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
               >
                 Sign up
               </Link>

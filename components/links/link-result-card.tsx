@@ -46,7 +46,7 @@ function Field({
         {href ? (
           <a
             href={href}
-            className="underline decoration-1 underline-offset-4 hover:text-primary"
+            className="inline-flex min-h-11 items-center underline decoration-1 underline-offset-4 outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             {value}
           </a>

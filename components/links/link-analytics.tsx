@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import {
   type ChartConfig,
@@ -40,6 +40,15 @@ export function AnalyticsPanel({
   view: AnalyticsView;
   shortCode: string;
 }) {
+  const [reduceMotion, setReduceMotion] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduceMotion(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+
   const headingId = useId();
   const totalId = `${headingId}-total`;
   const chartId = `${headingId}-chart`;
@@ -128,7 +137,11 @@ export function AnalyticsPanel({
                     />
                   }
                 />
-                <Bar dataKey="clicks" fill="var(--color-clicks)" />
+                <Bar
+                  dataKey="clicks"
+                  fill="var(--color-clicks)"
+                  isAnimationActive={!reduceMotion}
+                />
               </BarChart>
             </ChartContainer>
             <section className="sr-only" aria-labelledby={tableId}>

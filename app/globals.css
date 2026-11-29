@@ -1,3 +1,4 @@
+/* biome-ignore-all lint/complexity/noImportantStyles: reduced-motion overrides must beat utility classes */
 @import "@clerk/ui/themes/shadcn.css";
 @import "tailwindcss";
 @import "tw-animate-css";
@@ -127,5 +128,23 @@
   }
   html {
     @apply font-sans;
+  }
+}
+
+/* Clerk's header controls ship below the 44px touch target. */
+header button,
+header button[aria-label="Open user menu"] {
+  min-height: 2.75rem !important;
+  min-width: 2.75rem !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
