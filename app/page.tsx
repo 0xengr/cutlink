@@ -1,8 +1,10 @@
+import { ClaimNotice } from "@/components/links/claim-notice";
 import { CreateLinkForm } from "@/components/links/create-link-form";
 
 export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-6 py-16 sm:px-10 sm:py-24">
+      <ClaimNotice />
       <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
         Cutlink / 01
       </p>
