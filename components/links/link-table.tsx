@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { LinkJson } from "@/src/domain/link-json";
 
 const HEADING_CLASS =
@@ -27,7 +28,14 @@ export function LinkTable({ links }: { links: LinkJson[] }) {
       <tbody>
         {links.map((link) => (
           <tr key={link.shortCode} className="border-b border-border align-top">
-            <td className="break-all py-4 pr-3">{link.shortUrl}</td>
+            <td className="break-all py-4 pr-3">
+              <Link
+                href={`/dashboard/${link.shortCode}`}
+                className="inline-flex min-h-11 items-center underline decoration-1 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+              >
+                {link.shortUrl}
+              </Link>
+            </td>
             <td className="break-all py-4 pr-3 font-mono">{link.shortCode}</td>
             <td className="break-all py-4 pr-3">{link.longUrl}</td>
             <td className="py-4 text-right font-mono">{link.clickCount}</td>

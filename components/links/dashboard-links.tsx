@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SignInPrompt } from "@/components/auth/sign-in-prompt";
 import { getOwnerId } from "@/src/auth";
-import { apiFetch } from "@/src/frontend/api";
+import { apiFetch, serverReadOptions } from "@/src/frontend/api";
 import {
   LIST_FALLBACK_MESSAGE,
   type OwnerLinksPayload,
@@ -27,19 +27,15 @@ function DashboardError({ message }: { message: string }) {
 export async function DashboardLinks() {
   if (!(await getOwnerId())) return <SignInPrompt />;
 
-  const requestHeaders = await headers();
-  const host =
-    requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
-  if (!host) {
+  const readOptions = serverReadOptions(await headers());
+  if (!readOptions) {
     return <DashboardError message={LIST_FALLBACK_MESSAGE} />;
   }
-  const origin = `${requestHeaders.get("x-forwarded-proto") ?? "http"}://${host}`;
 
   const outcome = ownerLinksOutcome(
     await apiFetch<OwnerLinksPayload>("/api/v2/links", {
       method: "GET",
-      origin,
-      cookie: requestHeaders.get("cookie") ?? undefined,
+      ...readOptions,
     }),
   );
 

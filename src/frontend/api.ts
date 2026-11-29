@@ -66,6 +66,19 @@ export async function apiFetch<T>(
   return { ok: true, status: response.status, data: payload as T };
 }
 
+/** Server reads need an absolute same-origin URL and the caller's session. */
+export function serverReadOptions(requestHeaders: {
+  get(name: string): string | null;
+}): { origin: string; cookie: string | undefined } | null {
+  const host =
+    requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
+  if (!host) return null;
+  return {
+    origin: `${requestHeaders.get("x-forwarded-proto") ?? "http"}://${host}`,
+    cookie: requestHeaders.get("cookie") ?? undefined,
+  };
+}
+
 /** Create a Link from a Long URL through the existing create endpoint. */
 export function createLink(longUrl: string, origin?: string) {
   return apiFetch<LinkJson>("/api/v1/links", {
