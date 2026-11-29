@@ -38,7 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <header className="flex items-center justify-between gap-3 border-b px-6 py-4">
             <nav aria-label="Main" className="flex items-center gap-5 text-sm">
               <Link
-                href="/"
+                href="/create"
                 className="inline-flex min-h-11 items-center underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
               >
                 Create
