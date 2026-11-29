@@ -12,6 +12,7 @@ const { GET: readLinkRoute } = await import(
   "../../../v1/links/[shortCode]/route"
 );
 const { GET: followLinkRoute } = await import("../../../../[shortCode]/route");
+const { GET: analyticsRoute } = await import("./analytics/route");
 
 function context(shortCode: string) {
   return { params: Promise.resolve({ shortCode }) };
@@ -166,11 +167,51 @@ test("an Owner can soft-delete a link; it stops redirecting but keeps clicks", a
     (await followLinkRoute(followRequest(shortCode), context(shortCode)))
       .status,
   ).toBe(404);
+  const analytics = await analyticsRoute(
+    new NextRequest(
+      `https://cutlink.test/api/v2/links/${shortCode}/analytics?view=7d`,
+    ),
+    context(shortCode),
+  );
+  expect((await analytics.json()).totalClicks).toBe(1);
+});
+
+test("the single-link read returns 404 for a soft-deleted link", async () => {
+  const created = await createAs(
+    "owner-detail-soft-delete",
+    "https://example.com/detail-deleted",
+  );
+  const { shortCode } = await created.json();
+
+  expect(
+    (await deleteLinkRoute(deleteRequest(shortCode), context(shortCode)))
+      .status,
+  ).toBe(204);
   const read = await readLinkRoute(
     new NextRequest(`https://cutlink.test/api/v1/links/${shortCode}`),
     context(shortCode),
   );
-  expect((await read.json()).clickCount).toBe(1);
+  expect(read.status).toBe(404);
+});
+
+test("the single-link read returns 404 for an expired link", async () => {
+  const created = await createAs(
+    "owner-detail-expiry",
+    "https://example.com/detail-expired",
+    new Date(Date.now() + 60_000).toISOString(),
+  );
+  const { shortCode } = await created.json();
+
+  setSystemTime(new Date(Date.now() + 120_000));
+  try {
+    const read = await readLinkRoute(
+      new NextRequest(`https://cutlink.test/api/v1/links/${shortCode}`),
+      context(shortCode),
+    );
+    expect(read.status).toBe(404);
+  } finally {
+    setSystemTime();
+  }
 });
 
 test("signed-out owner actions return 401", async () => {

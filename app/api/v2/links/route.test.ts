@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from "bun:test";
+import { beforeEach, expect, setSystemTime, test } from "bun:test";
 import { NextRequest } from "next/server";
 import {
   cookieHeaderFrom,
@@ -9,17 +9,21 @@ import {
 beforeEach(resetMemcached);
 
 const { GET: listLinks } = await import("./route");
+const { DELETE: deleteLinkRoute } = await import("./[shortCode]/route");
 const { GET: claimLink } = await import("../owner/claim/route");
 const { POST: createLink } = await import("../../v1/links/route");
 
-function createRequest(longUrl: string, cookie?: string) {
+function createRequest(longUrl: string, cookie?: string, expiresAt?: string) {
   return new NextRequest("https://cutlink.test/api/v1/links", {
     method: "POST",
     headers: {
       "content-type": "application/json",
       ...(cookie ? { cookie } : {}),
     },
-    body: JSON.stringify({ longUrl }),
+    body: JSON.stringify({
+      longUrl,
+      ...(expiresAt ? { expiresAt } : {}),
+    }),
   });
 }
 
@@ -219,4 +223,56 @@ test("a signed-out caller cannot list Owner links", async () => {
   const listed = await listLinks(listRequest(), undefined);
 
   expect(listed.status).toBe(401);
+});
+
+test("the owner list hides soft-deleted links", async () => {
+  setClerkUserId("owner-list-soft-delete");
+  await createLink(createRequest("https://example.com/list-keep"), undefined);
+  const created = await createLink(
+    createRequest("https://example.com/list-delete"),
+    undefined,
+  );
+  const { shortCode } = await created.json();
+
+  const deleted = await deleteLinkRoute(
+    new NextRequest(`https://cutlink.test/api/v2/links/${shortCode}`, {
+      method: "DELETE",
+    }),
+    { params: Promise.resolve({ shortCode }) },
+  );
+  expect(deleted.status).toBe(204);
+
+  const listed = await listLinks(listRequest(), undefined);
+  const longUrls = (await listed.json()).links.map(
+    (link: { longUrl: string }) => link.longUrl,
+  );
+  expect(longUrls).toEqual(["https://example.com/list-keep"]);
+});
+
+test("the owner list hides expired links", async () => {
+  setClerkUserId("owner-list-expiry");
+  await createLink(
+    createRequest("https://example.com/list-not-expired"),
+    undefined,
+  );
+  const expiring = await createLink(
+    createRequest(
+      "https://example.com/list-expired",
+      undefined,
+      new Date(Date.now() + 60_000).toISOString(),
+    ),
+    undefined,
+  );
+  expect(expiring.status).toBe(201);
+
+  setSystemTime(new Date(Date.now() + 120_000));
+  try {
+    const listed = await listLinks(listRequest(), undefined);
+    const longUrls = (await listed.json()).links.map(
+      (link: { longUrl: string }) => link.longUrl,
+    );
+    expect(longUrls).toEqual(["https://example.com/list-not-expired"]);
+  } finally {
+    setSystemTime();
+  }
 });
