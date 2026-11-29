@@ -39,13 +39,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <nav aria-label="Main" className="flex items-center gap-5 text-sm">
               <Link
                 href="/create"
-                className="inline-flex min-h-11 items-center underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+                className="inline-flex min-h-11 items-center underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Create
               </Link>
               <Link
                 href="/dashboard"
-                className="inline-flex min-h-11 items-center underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+                className="inline-flex min-h-11 items-center underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Dashboard
               </Link>

@@ -27,7 +27,7 @@ export function ClaimNotice() {
           </p>
           <Link
             href="/dashboard"
-            className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+            className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             See your Links
           </Link>

@@ -5,7 +5,7 @@ export function BeforeAfterExample() {
   return (
     <section
       aria-labelledby="example-heading"
-      className="border border-border bg-card p-8 sm:p-10"
+      className="reveal border border-border bg-card p-8 sm:p-10"
     >
       <h2
         id="example-heading"

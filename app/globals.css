@@ -131,6 +131,18 @@
   }
 }
 
+/* One-shot reveal on first load; no looping or scroll-triggered motion. */
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+.reveal {
+  animation: reveal 600ms ease-out both;
+}
+
 /* Clerk's header controls ship below the 44px touch target. */
 header button,
 header button[aria-label="Open user menu"] {
@@ -146,5 +158,8 @@ header button[aria-label="Open user menu"] {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .reveal {
+    animation: none !important;
   }
 }

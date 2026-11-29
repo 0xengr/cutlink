@@ -6,7 +6,7 @@ export function Hero() {
   return (
     <section className="border-b border-border">
       <div className="mx-auto grid max-w-7xl gap-16 px-6 py-24 sm:px-10 sm:py-32 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
-        <div>
+        <div className="reveal">
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground">
             Cutlink / Short URLs
           </p>
