@@ -8,6 +8,7 @@ import {
 import { shadcn } from "@clerk/ui/themes";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Link from "next/link";
 import { Suspense } from "react";
 import "./globals.css";
 
@@ -34,7 +35,21 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <ClerkProvider appearance={{ theme: shadcn }}>
-          <header className="flex items-center justify-end gap-3 border-b px-6 py-4">
+          <header className="flex items-center justify-between gap-3 border-b px-6 py-4">
+            <nav aria-label="Main" className="flex items-center gap-5 text-sm">
+              <Link
+                href="/"
+                className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
+              >
+                Create
+              </Link>
+              <Link
+                href="/dashboard"
+                className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
+              >
+                Dashboard
+              </Link>
+            </nav>
             <Suspense>
               <Show when="signed-out">
                 <SignInButton />

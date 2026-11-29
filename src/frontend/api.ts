@@ -23,6 +23,8 @@ type ApiRequestOptions = {
   method: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
   origin?: string;
+  /** Server reads forward the session cookie; browser calls never set this. */
+  cookie?: string;
 };
 
 /** One same-origin JSON request helper for every frontend call. */
@@ -30,14 +32,16 @@ export async function apiFetch<T>(
   path: string,
   options: ApiRequestOptions,
 ): Promise<ApiResult<T>> {
+  const headers: Record<string, string> = {};
+  if (options.cookie) headers.cookie = options.cookie;
+  if (options.body !== undefined) headers["content-type"] = "application/json";
+
   const response = await fetch(apiUrl(path, options.origin), {
     method: options.method,
+    headers,
     ...(options.body === undefined
       ? {}
-      : {
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(options.body),
-        }),
+      : { body: JSON.stringify(options.body) }),
   });
 
   const payload: unknown = await response.json().catch(() => null);
