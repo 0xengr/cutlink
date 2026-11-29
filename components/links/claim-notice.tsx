@@ -1,6 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { clearClaimNotice, readClaimNotice } from "@/src/frontend/claim-notice";
 
@@ -18,19 +19,18 @@ export function ClaimNotice() {
   return (
     <div aria-live="polite">
       {visible ? (
-        <div className="mb-10 flex gap-3 border-l-2 border-primary bg-primary/5 p-4">
-          <Check
-            className="mt-0.5 size-5 shrink-0 text-primary"
-            aria-hidden="true"
-          />
-          <div>
-            <p className="text-sm font-semibold">
-              Your Anonymous Link is now yours.
-            </p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              The Link you created before signing up has been claimed for you.
-            </p>
-          </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-primary/20 bg-primary/5 px-6 py-2 text-sm sm:px-10">
+          <Check className="size-5 shrink-0 text-primary" aria-hidden="true" />
+          <p>
+            Your Anonymous Link is now yours. The Link you created before
+            signing up has been claimed for you.
+          </p>
+          <Link
+            href="/dashboard"
+            className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+          >
+            See your Links
+          </Link>
         </div>
       ) : null}
     </div>
