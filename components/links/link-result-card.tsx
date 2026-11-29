@@ -4,6 +4,7 @@ import { Check, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { LinkJson } from "@/src/domain/link-json";
+import { EXISTING_LINK_MESSAGE } from "@/src/frontend/create-feedback";
 
 type CopyState = "idle" | "copied" | "failed";
 
@@ -115,7 +116,7 @@ export function LinkResultCard({
 
       {reusedLink ? (
         <p className="mt-2 text-sm text-muted-foreground">
-          You already had a Link for this Long URL.
+          {EXISTING_LINK_MESSAGE}
         </p>
       ) : null}
 

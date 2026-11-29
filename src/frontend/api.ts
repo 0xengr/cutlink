@@ -12,9 +12,8 @@ export function apiUrl(path: string, origin?: string): string {
 }
 
 /**
- * Mutation status and Retry-After stay visible so callers can interpret them
- * in the browser, as ADR 0009 requires; the shared message fallback is not a
- * substitute for that interpretation.
+ * Mutation status and Retry-After stay visible so callers can give specific
+ * guidance in the browser, as ADR 0009 requires.
  */
 export type ApiResult<T> =
   | { ok: true; status: number; data: T }

@@ -1,49 +1,83 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import { type FormEvent, useId, useState } from "react";
+import Link from "next/link";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { LinkJson } from "@/src/domain/link-json";
 import { validateLongUrl } from "@/src/domain/validate-long-url";
 import { createLink } from "@/src/frontend/api";
+import {
+  type CreateFailure,
+  createFailure,
+  EXISTING_LINK_MESSAGE,
+  NETWORK_FAILURE,
+} from "@/src/frontend/create-feedback";
 import { LinkResultCard } from "./link-result-card";
 
-/** Public create form: validates locally, then sends one same-origin request. */
+/** Public create form: validates on blur or submit, then sends one request. */
 export function CreateLinkForm() {
   const inputId = useId();
   const errorId = `${inputId}-error`;
+  const summaryHeadingId = `${inputId}-summary-heading`;
+  const summaryRef = useRef<HTMLDivElement>(null);
   const [longUrl, setLongUrl] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [fieldInvalid, setFieldInvalid] = useState(false);
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [submitFailure, setSubmitFailure] = useState<CreateFailure | null>(
+    null,
+  );
+  const [focusSummary, setFocusSummary] = useState(false);
   const [result, setResult] = useState<LinkJson | null>(null);
   const [reusedLink, setReusedLink] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  useEffect(() => {
+    if (!focusSummary || !fieldError) return;
+    summaryRef.current?.focus();
+    setFocusSummary(false);
+  }, [focusSummary, fieldError]);
+
+  function checkLongUrl(value: string, focusOnError: boolean) {
+    const validation = validateLongUrl(
+      { longUrl: value },
+      window.location.origin,
+    );
+    if (!validation.ok) {
+      setFieldError(validation.error);
+      if (focusOnError) setFocusSummary(true);
+      return null;
+    }
+    setFieldError(null);
+    setFocusSummary(false);
+    return validation.longUrl;
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError(null);
-    setFieldInvalid(false);
+    setSubmitFailure(null);
     setResult(null);
     setReusedLink(false);
 
-    const validation = validateLongUrl({ longUrl }, window.location.origin);
-    if (!validation.ok) {
-      setError(validation.error);
-      setFieldInvalid(true);
-      return;
-    }
+    const normalized = checkLongUrl(longUrl, true);
+    if (!normalized) return;
 
     setSaving(true);
     try {
-      const response = await createLink(validation.longUrl);
+      const response = await createLink(normalized);
       if (!response.ok) {
-        setError(response.error);
+        const failure = createFailure(response);
+        if (failure.kind === "field") {
+          setFieldError(failure.message);
+          setFocusSummary(true);
+        } else {
+          setSubmitFailure(failure);
+        }
         return;
       }
       setResult(response.data);
       setReusedLink(response.status === 200);
     } catch {
-      setError("Could not reach the server. Please try again.");
+      setSubmitFailure(NETWORK_FAILURE);
     } finally {
       setSaving(false);
     }
@@ -68,8 +102,9 @@ export function CreateLinkForm() {
             placeholder="https://example.com/a/long/address"
             value={longUrl}
             onChange={(event) => setLongUrl(event.target.value)}
-            aria-invalid={fieldInvalid}
-            aria-describedby={fieldInvalid ? errorId : undefined}
+            onBlur={() => checkLongUrl(longUrl, false)}
+            aria-invalid={fieldError !== null}
+            aria-describedby={fieldError ? errorId : undefined}
             className="min-h-11 w-full rounded-none border border-input bg-background px-4 text-base outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/50 aria-[invalid=true]:border-destructive"
           />
           <Button
@@ -88,21 +123,73 @@ export function CreateLinkForm() {
           </Button>
         </div>
 
-        {error ? (
+        {fieldError ? (
           <p
             id={errorId}
             role="alert"
             className="mt-3 text-sm text-destructive"
           >
-            {error}
+            {fieldError}
           </p>
         ) : null}
+
         <p
           aria-live="polite"
           className="mt-3 min-h-5 text-sm text-muted-foreground"
         >
-          {saving ? "Creating your Link…" : result ? "Link created." : ""}
+          {saving
+            ? "Creating your Link…"
+            : result
+              ? reusedLink
+                ? EXISTING_LINK_MESSAGE
+                : "Link created."
+              : ""}
         </p>
+
+        {fieldError ? (
+          <div
+            ref={summaryRef}
+            tabIndex={-1}
+            role="alert"
+            aria-labelledby={summaryHeadingId}
+            className="mt-4 border-l-2 border-destructive bg-destructive/5 p-4 focus:ring-2 focus:ring-ring/60"
+          >
+            <h2 id={summaryHeadingId} className="text-sm font-semibold">
+              There&apos;s a problem with your Long URL
+            </h2>
+            <ul className="mt-2 list-disc pl-5 text-sm">
+              <li>
+                <a
+                  href={`#${inputId}`}
+                  className="inline-flex min-h-11 items-center underline underline-offset-4"
+                >
+                  {fieldError}
+                </a>
+              </li>
+            </ul>
+          </div>
+        ) : null}
+
+        {submitFailure ? (
+          <div
+            role={submitFailure.kind === "generic" ? "alert" : "status"}
+            className={`mt-4 border-l-2 p-4 text-sm ${
+              submitFailure.kind === "generic"
+                ? "border-destructive bg-destructive/5 text-destructive"
+                : "border-primary bg-primary/5"
+            }`}
+          >
+            <p>{submitFailure.message}</p>
+            {submitFailure.kind === "quota" ? (
+              <Link
+                href="/sign-up"
+                className="mt-2 inline-flex min-h-11 items-center font-medium underline underline-offset-4"
+              >
+                Sign up
+              </Link>
+            ) : null}
+          </div>
+        ) : null}
       </form>
 
       {result ? <LinkResultCard link={result} reusedLink={reusedLink} /> : null}
